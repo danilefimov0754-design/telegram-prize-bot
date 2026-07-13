@@ -16,18 +16,35 @@ cursor = db.cursor()
 async def start(message: Message):
 
     user = message.from_user.id
+    args = message.text.split()
 
     cursor.execute("SELECT * FROM users WHERE user_id=?", (user,))
     check = cursor.fetchone()
 
     if check is None:
+
+        inviter = 0
+
+        if len(args) > 1:
+            try:
+                inviter = int(args[1])
+
+                if inviter != user:
+
+                    cursor.execute(
+                        "UPDATE users SET invites = invites + 1 WHERE user_id=?",
+                        (inviter,)
+                    )
+
+            except:
+                inviter = 0
+
         cursor.execute(
             "INSERT INTO users(user_id, inviter, invites) VALUES(?,?,?)",
-            (user, 0, 0)
+            (user, inviter, 0)
         )
-        db.commit()
 
-    link = f"https://t.me/efimov_prize_bot?start={user}"
+        db.commit()
 
     cursor.execute(
         "SELECT invites FROM users WHERE user_id=?",
@@ -36,8 +53,47 @@ async def start(message: Message):
 
     invites = cursor.fetchone()[0]
 
+    link = f"https://t.me/efimov_prize_bot?start={user}"
+
     await message.answer(
-        f"🎉 Добро пожаловать!\n\n"
-        f"🔗 Твоя ссылка:\n{link}\n\n"
-        f"👥 Приглашено: {invites}"
-  )
+        f"""🎉 Добро пожаловать!
+
+🔗 Ваша ссылка:
+
+{link}
+
+👥 Приглашено: {invites}
+
+🏆 Призы:
+
+🥇5000 ₸
+🥈2500 ₸
+🥉1500 ₸
+"""
+    )
+    @dp.message(Command("top"))
+async def top(message: Message):
+
+    cursor.execute("""
+    SELECT user_id, invites
+    FROM users
+    ORDER BY invites DESC
+    LIMIT 10
+    """)
+
+    users = cursor.fetchall()
+
+    text = "🏆 ТОП 10\n\n"
+
+    for i, user in enumerate(users, start=1):
+        text += f"{i}. ID: {user[0]} — {user[1]} приглашений\n"
+
+    await message.answer(text)
+
+
+async def main():
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
