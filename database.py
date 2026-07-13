@@ -1,0 +1,14 @@
+import sqlite3
+
+conn = sqlite3.connect("users.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS users (
+    user_id INTEGER PRIMARY KEY,
+    inviter INTEGER,
+    invites INTEGER DEFAULT 0
+)
+""")
+
+conn.commit()
